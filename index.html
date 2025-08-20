@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OT Tracker Fancy 🌈</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #ff7eb3, #ff758c, #ff8a5c, #f9d423, #30cfd0, #330867);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    @keyframes gradientBG {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
+    }
+    .card {
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    h2 {
+      text-align: center;
+      font-weight: bold;
+      background: linear-gradient(90deg, #ff7eb3, #30cfd0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    table {
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    thead {
+      background: linear-gradient(90deg, #30cfd0, #330867);
+      color: white;
+    }
+    tbody tr:nth-child(odd) {
+      background-color: #f9f9f9;
+    }
+    tbody tr:nth-child(even) {
+      background-color: #e9ecef;
+    }
+    .btn-gradient {
+      background: linear-gradient(90deg, #ff758c, #ff7eb3, #30cfd0);
+      border: none;
+      color: white;
+      font-weight: bold;
+      transition: transform 0.2s;
+    }
+    .btn-gradient:hover {
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="container"></div>
+
+  <script type="text/babel">
+    const App = () => {
+      const [date, setDate] = React.useState("");
+      const [startTime, setStartTime] = React.useState("");
+      const [endTime, setEndTime] = React.useState("");
+      const [manualHours, setManualHours] = React.useState("");
+      const [note, setNote] = React.useState("");
+      const [records, setRecords] = React.useState(() => {
+        const saved = localStorage.getItem("ot-records-fancy");
+        return saved ? JSON.parse(saved) : [];
+      });
+
+      const calculateHours = (start, end) => {
+        if (!start || !end) return 0;
+        const [sh, sm] = start.split(":").map(Number);
+        const [eh, em] = end.split(":").map(Number);
+        const startDate = new Date(2000, 0, 1, sh, sm);
+        const endDate = new Date(2000, 0, 1, eh, em);
+        let diff = (endDate - startDate) / (1000 * 60 * 60);
+        if (diff < 0) diff += 24; // เผื่อข้ามวัน
+        return diff.toFixed(2);
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const autoHours = calculateHours(startTime, endTime);
+        const newRecord = {
+          date,
+          startTime,
+          endTime,
+          autoHours,
+          manualHours: manualHours || autoHours,
+          note,
+        };
+        const updated = [...records, newRecord];
+        setRecords(updated);
+        localStorage.setItem("ot-records-fancy", JSON.stringify(updated));
+        setDate("");
+        setStartTime("");
+        setEndTime("");
+        setManualHours("");
+        setNote("");
+      };
+
+      return (
+        <div className="card p-4 w-100">
+          <h2>🌟 OT Tracker (Fancy Edition) 🌈</h2>
+          <form onSubmit={handleSubmit} className="row g-3">
+            <div className="col-md-6">
+              <label className="form-label">วันที่</label>
+              <input type="date" className="form-control" value={date} onChange={(e) => setDate(e.target.value)} required />
+            </div>
+            <div className="col-md-3">
+              <label className="form-label">เวลาเริ่ม</label>
+              <input type="time" className="form-control" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
+            </div>
+            <div className="col-md-3">
+              <label className="form-label">เวลาเลิก</label>
+              <input type="time" className="form-control" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
+            </div>
+            <div className="col-md-4">
+              <label className="form-label">ชั่วโมง (คำนวณ/กรอกเอง)</label>
+              <input type="number" step="0.25" className="form-control" value={manualHours} onChange={(e) => setManualHours(e.target.value)} />
+            </div>
+            <div className="col-md-8">
+              <label className="form-label">หมายเหตุ</label>
+              <input type="text" className="form-control" value={note} onChange={(e) => setNote(e.target.value)} placeholder="งานด่วน, Support ลูกค้า ฯลฯ" />
+            </div>
+            <div className="col-12 text-center">
+              <button type="submit" className="btn btn-gradient px-5 py-2 rounded-pill">บันทึก</button>
+            </div>
+          </form>
+
+          <div className="table-responsive mt-4">
+            <table className="table table-bordered">
+              <thead>
+                <tr>
+                  <th>วันที่</th>
+                  <th>เวลาเริ่ม</th>
+                  <th>เวลาเลิก</th>
+                  <th>ชั่วโมง (คำนวณ)</th>
+                  <th>ชั่วโมง (กรอกเอง)</th>
+                  <th>หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {records.map((r, i) => (
+                  <tr key={i}>
+                    <td>{r.date}</td>
+                    <td>{r.startTime}</td>
+                    <td>{r.endTime}</td>
+                    <td>{r.autoHours}</td>
+                    <td>{r.manualHours}</td>
+                    <td>{r.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
